@@ -1,4 +1,4 @@
-"""Leakage law, rate bounds and accuracy requirement (see THEORY.md).
+"""Leakage law, rate bounds and accuracy requirement (see the paper).
 
 - Jacobians of the channel with respect to position (m) and tilt (x and y components of the receiver normal), from
   least-squares fits on rings of small offsets.
@@ -97,7 +97,7 @@ def rate_plugin(J, a, kB, t, Eq):
     return np.asarray(J(np.asarray(a, float) / np.sqrt(1 + (kB * np.asarray(t, float)) ** 2 * Eq / 3.0)), float)
 
 
-# ---------------------------------------------------------------- rate bounds (THEORY.md)
+# ---------------------------------------------------------------- rate bounds
 def L_bound(a, v):
     a = np.asarray(a, float); v = np.asarray(v, float)
     return 0.5 * np.log2(1 + 4 * a * a / (TWO_PI_E * (1 + v)))
