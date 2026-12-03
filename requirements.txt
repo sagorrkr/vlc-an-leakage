@@ -1,0 +1,8 @@
+# Versions used for the reported results (Python 3.14.7, macOS). Older versions of numpy 2.x / scipy 1.x are likely to work but were not tested.
+numpy==2.5.5
+scipy==1.18.1
+matplotlib==3.11.2
+# only for the notebook
+ipykernel==7.4.0
+nbformat==5.11.1
+jupyter_client==8.10.0

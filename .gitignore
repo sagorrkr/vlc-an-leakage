@@ -1,0 +1,10 @@
+__pycache__/
+*.pyc
+.venv/
+.ipynb_checkpoints/
+.DS_Store
+# folders copied in from the data deposit
+results/
+figures/
+section_4_5/
+independent_checks/
