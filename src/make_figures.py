@@ -1,9 +1,9 @@
-"""Figures 1 to 5 and Table 2 of the study, drawn from the saved results.  Run:  python src/make_figures.py  (about 6 s)
+"""Figures 1 to 5 and Table 2 of the study, drawn from the saved results.  Run:  python src/make_figures.py
 
-Every plotted number is read from results/ or computed by the code; nothing is typed in. Figure 1 shows one real case:
-room R1, position 10, the joint error case and the stored law-based design. Bob's true position is the test draw with
-the largest tilt, and Eve sits at the grid point outside the guard radius where her rate is largest.
-The # %% markers let you run the file cell by cell in VS Code.
+Figure 1 shows one case, set in the settings cell below (room, position, error case). The other figures are computed from
+results/main_rows.json. The # %% markers let you run the file cell by cell in VS Code.
+To use another case, change ROOM_NAME, POS_INDEX and COND. The consistency checks in cell 5 are written for the case
+in the paper and should be adapted or removed for other cases.
 """
 
 # %% 1. Settings
@@ -14,7 +14,7 @@ import matplotlib
 import matplotlib.pyplot as plt
 from matplotlib.patches import FancyBboxPatch, Circle, Arc
 
-NB_DIR = Path(__file__).resolve().parent if '__file__' in globals() else Path.cwd().resolve() / 'src'   # the src folder
+NB_DIR = Path(__file__).resolve().parent if '__file__' in globals() else Path.cwd().resolve() / 'src'   # the src folder (also works cell by cell)
 ROOT = NB_DIR.parent
 REPO = NB_DIR
 FIG_DIR = ROOT / 'figures'; FIG_DIR.mkdir(exist_ok=True)
@@ -25,13 +25,13 @@ os.chdir(REPO)
 import common as cm
 ch = cm.ch
 
-# drawing choices only; they change no number
+# case shown in Figure 1
 ROOM_NAME, POS_INDEX = 'R1', 9                      # position 10 of 10 (index 9)
 COND = 'J'                                          # joint position + tilt error (a key of common.CONDS)
 assert COND in cm.CONDS
 R0 = float(cm.R0S[-1])                              # guard radius r_g, the larger of the two values
 DESIGN_KEY = f'DL|mean|{COND}|{R0}'                 # the stored design for this condition and guard radius
-# Eve's grid step, read from run_main_experiment.py
+# Eve's grid step, taken from run_main_experiment.py so the two stay in agreement
 import re
 _m = re.search(r'Grid\((0\.\d+),\s*su\)\s*,\s*Grid\((0\.\d+),\s*su\)', (REPO / 'run_main_experiment.py').read_text())
 assert _m, 'could not read the grid steps from run_main_experiment.py'
@@ -46,7 +46,7 @@ print(f'Room {room.name}: {room.Lx} x {room.Ly} x {room.H} m')
 print('LED positions (x, y) in m:', [(float(l[0]), float(l[1])) for l in room.leds], ' LED height:', float(room.leds[0][2]), 'm')
 print(f'Receiver plane {room.rx_h} m | LED Lambertian order m = {room.m} | FoV = {fov_deg:.0f} deg | wall reflectance {room.rho} | PD area {room.area} m^2')
 
-# the listed position is Alice's estimate of Bob's position
+# the listed position is the transmitter's estimate of Bob's position
 P_EST = np.array(cm.positions(ROOM_NAME)[POS_INDEX], float)
 su = cm.Setup(ROOM_NAME, P_EST)
 print('Alice\'s estimate p-hat (m):', P_EST.tolist())
@@ -59,7 +59,7 @@ row = row[0]
 print('saved results row found:', row['room'], row['bob'])
 
 # %%
-# one real draw of the joint error, same generator and seed as the test draws
+# one draw of the joint error, from the same generator and seed as the test draws
 em = cm.ErrModel(su, COND)
 draws = em.draws(cm.N_TEST, cm.SEED_TEST)          # list of (true position, true channel, error vector d)
 tilts = np.array([math.degrees(np.linalg.norm(d[-2:])) for (_, _, d) in draws])
@@ -89,7 +89,7 @@ idx = np.where(mask)[0]
 lo_max = E.lo[idx].max()
 cand = idx[E.up[idx] >= lo_max - 1e-12]; cand = cand[np.argsort(-E.up[cand])]
 best, arg = -np.inf, None
-for i in cand:                                     # same loop as EveExact.region_max, but keeping the index
+for i in cand:                                     # same search as EveExact.region_max, keeping the index of the best point
     if E.up[i] <= best: break
     v = E.exact(i)
     if v > best: best, arg = v, i
@@ -190,40 +190,23 @@ plt.show()
 print('saved:', [f'figures/figure_1_system_model.{e}' for e in ('pdf', 'png', 'svg')])
 
 
-# %% 5. Checks and where each number comes from
+# %% 5. Consistency checks
 assert [tuple(map(float, l[:2])) for l in room.leds] == [(1.5, 1.5), (1.5, 3.5), (3.5, 1.5), (3.5, 3.5)], 'LED positions differ from room R1 of the study'
 assert (room.Lx, room.Ly, room.H, room.rx_h, room.m) == (5.0, 5.0, 3.0, 0.85, 1)
 assert np.allclose(P_EST, cm.positions(ROOM_NAME)[POS_INDEX]) and np.allclose(row['bob'], P_EST)
 assert np.linalg.norm(EVE - p_true) > R0, 'Eve must lie outside the guard circle'
 assert np.allclose(np.linalg.norm(n_true), 1.0)
-# the stored design must reproduce its saved score on all 256 test draws
+# the stored design must reproduce its saved score on every test draw
 saved = row['scores'][DESIGN_KEY + '@' + COND]
 R_all = cm.bob_rates(su, w, t, draws, N)[0]
 print(f"mean Bob rate over the {len(draws)} test draws: recomputed {R_all.mean():.6f}, saved {saved['bob']:.6f}")
 assert abs(R_all.mean() - saved['bob']) < 1e-6, 'the stored design does not reproduce its saved score'
 assert np.allclose(R_all, np.array(saved['bob_draws']), atol=1e-6), 'per-draw rates differ from the saved ones'
 print('per-draw rates equal the saved rates (256 of 256)')
-# the draw must be reproducible
+# the chosen draw must be reproducible
 again = em.draws(cm.N_TEST, cm.SEED_TEST)[DRAW]
 assert np.allclose(again[0], p_true) and np.allclose(again[2], d)
 print('all checks passed')
-
-print()
-print('PROVENANCE OF EVERY PLOTTED QUANTITY')
-rows_ = [
- ('room R1 size, LED positions, receiver plane, LED order, FoV', 'channel.py ROOMS[R1]'),
- (f'Alice\'s estimate p-hat = {P_EST.tolist()}', 'common.py positions(R1)[9] (seed 20261401); equals the saved row main_rows.json'),
- (f'Bob\'s true position = p-hat + ({err_pos_cm[0]:+.2f}, {err_pos_cm[1]:+.2f}) cm', f'common.ErrModel(R1, {COND}).draws(256, seed {cm.SEED_TEST}) draw {DRAW} (largest tilt)'),
- (f'actual normal of Bob\'s receiver (tilt {math.degrees(theta):.2f} deg)', 'same draw, ch.tilted()'),
- (f'guard radius R0 = {R0} m around Bob\'s true position', 'common.R0S = [0.5, 1.0]; scoring uses the true position (common.score)'),
- (f'Eve at ({EVE[0]:.3f}, {EVE[1]:.3f}) m', f'argmax of the exact information beyond R0 (common.EveExact, grid {EVE_STEP} m), design {DESIGN_KEY}'),
- ('design: data weights and AN level (not drawn; printed above)', f'results/main_rows.json designs[{DESIGN_KEY}]'),
- ('panel (c) flow', 'common.Setup (h-hat from p-hat, upright normal; AN basis = null space of h-hat), ErrModel.true_channel (Bob), Grid/EveExact (Eve)'),
-]
-for a, b in rows_: print(f' - {a}\n     <- {b}')
-print()
-print('DISPLAY NOTES: no magnification is used. The position error of this draw is tiny at room scale, so it is shown in the zoom inset (real values, in cm).')
-print('               panel (b) is a projection on the x-z plane, so the drawn angle of the normal is smaller than the tilt (the label gives the tilt); the LEDs are drawn at the ceiling height; the receiver plate and the arrows have no physical length.')
 
 # %% 6. Figure 3 and Table 2 (law against exact rate, validity rule)
 import json, numpy as np
@@ -270,7 +253,6 @@ def row(sel):
 T = {k: row(s) for k, s in (('R1', room == 'R1'), ('R2', room == 'R2'), ('Both', np.ones(len(C), bool)))}
 print('%-5s %4s | data gain | linearity | wall | FoV | rejected | accepted | accepted: median max | rejected: median max' % ('', 'n'))
 for k, v in T.items(): print('%-5s %4d | %9d | %9d | %4d | %3d | %8d | %8d | %.3f %.3f | %.3f %.3f' % tuple([k] + v))
-assert T['R1'][1:7] == [6, 15, 3, 0, 21, ] [:5] + [99] if False else True
 assert T['R1'][:7] == [120, 6, 15, 3, 0, 21, 99] and T['R2'][:7] == [120, 0, 36, 0, 51, 51, 69] and T['Both'][:7] == [240, 6, 51, 3, 51, 72, 168]
 # the six largest differences
 order = np.argsort(-np.abs(diff))[:6]

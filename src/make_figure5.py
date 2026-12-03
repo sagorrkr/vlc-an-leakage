@@ -1,8 +1,12 @@
-"""Figure 5: the law-based design minus each comparator, with 95% bootstrap intervals, for the mean and outage metrics.
+"""Figure 5: the law-based design minus each comparator (mean and outage metrics), with 95% bootstrap intervals.
 
-The main comparators are recomputed from the saved scores and checked against the saved summaries. The three added
-later (fixed back-off, Zhou-McKay split, worst-case norm ball) are read from their summaries.
-Run:  python src/make_figure5.py   Writes figures/figure_5_design_comparison (pdf, png, svg).
+Run:  python src/make_figure5.py     Writes figures/figure_5_design_comparison (pdf, png, svg).
+
+To reuse it with your own results:
+  - Input: JSON files in results/ with per-case scores, in the layout used by run_main_experiment.py (see RES below).
+  - Comparators: add or remove entries in OLD (scored from the rows), in CMP (read from a summary file), and in LABEL.
+  - Layout: yA and yB set the vertical position of each comparator in panels (a) and (b).
+  - Output: the figure file name and format are set in the last block.
 """
 import json, sys
 from pathlib import Path
@@ -33,7 +37,7 @@ LABEL = {'D6': 'Least-exposure rule', 'D0': 'Error-blind', 'BO': 'Fixed back-off
          'DW50': 'Norm ball, median', 'NB': 'Norm ball, worst case', 'ZM': 'Zhou–McKay split', 'SJn': 'Selective jamming', 'DN': 'Derivative nulling', 'BF': 'No AN'}
 BLUE, ORANGE, GREY = '#1f5fbf', '#d95f02', '#666666'
 FW, FH = 10.5, 5.2
-fig = plt.figure(figsize=(FW, FH)); unit = 0.1045 * 4.2 / FH                 # keep the row spacing of the published figure
+fig = plt.figure(figsize=(FW, FH)); unit = 0.1045 * 4.2 / FH                 # axes height per unit of y, so row spacing stays the same if FH changes
 yA = {'D0': 9.0, 'D6': 8.0, 'BO': 7.0, 'DP': 5.4, 'DG': 4.4, 'DM': 3.4, 'DW50': 2.4, 'NB': 1.4, 'ZM': 0.4}; limA = (-0.5, 9.75)
 yB = {'SJn': 2.0, 'DN': 1.0, 'BF': 0.0}; limB = (-0.5, 2.75)
 top = 0.93; hA = (limA[1] - limA[0]) * unit; hB = (limB[1] - limB[0]) * unit
@@ -44,7 +48,7 @@ def draw(ax, ys, lim):
             b = CMP[f][m]; ax.errorbar(b['mean'], y + off, xerr=[[b['mean'] - b['ci'][0]], [b['ci'][1] - b['mean']]], fmt=mk, ms=5, color=col, ecolor=col, elinewidth=1.2, capsize=2.5)
     ax.axvline(0, color=GREY, lw=0.9); ax.set_yticks(list(ys.values())); ax.set_yticklabels([LABEL[f] for f in ys], fontsize=9.5); ax.grid(axis='x', alpha=0.25)
     ax.set_ylim(*lim); ax.tick_params(axis='x', labelsize=9); ax.set_xlabel('law-based design minus comparator (bit)', fontsize=9.5)
-CLIP = True                     # cut panel (a) at 0.27 bit and show the one off-scale point as an arrow
+CLIP = True                     # True: cut panel (a) at XMAX and draw off-scale points as an arrow; False: show the full range
 if CLIP:
     keep = CMP['NB']['mean']; CMP['NB']['mean'] = dict(keep, mean=np.nan, ci=[np.nan, np.nan])
 draw(axA, yA, limA); draw(axB, yB, limB)
@@ -59,7 +63,7 @@ fig.text(0.205, top + 0.02, '(a) comparators that use or ignore the error statis
 hl = [Line2D([0], [0], marker='o', color=BLUE, lw=1.2, ms=5, label='mean metric'), Line2D([0], [0], marker='s', color=ORANGE, lw=1.2, ms=5, label='outage metric')]
 fig.legend(handles=hl, loc='upper left', bbox_to_anchor=(0.72, 0.50), fontsize=9, frameon=False, title='point and 95% bootstrap interval', title_fontsize=8.8, alignment='left')
 fig.text(0.725, 0.30, 'positive values: the law-based design is higher', fontsize=8.5, color=GREY, ha='left')
-if True:                       # write the published files
+if True:                       # save the figure; set to False to only print the numbers
     (NR.parent / 'figures').mkdir(exist_ok=True)
     for ext in ('pdf', 'png', 'svg'): plt.savefig(NR.parent / 'figures' / f'figure_5_design_comparison.{ext}', dpi=250, bbox_inches='tight')
 print({f: (round(CMP[f]['mean']['mean'], 3), round(CMP[f]['outage']['mean'], 3)) for f in CMP})
