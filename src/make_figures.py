@@ -3,7 +3,7 @@
 Figure 1 shows one case, set in the settings cell below (room, position, error case). The other figures are computed from
 results/main_rows.json. The # %% markers let you run the file cell by cell in VS Code.
 To use another case, change ROOM_NAME, POS_INDEX and COND. The consistency checks in cell 5 are written for the case
-in the paper and should be adapted or removed for other cases.
+in the paper and should be adapted or removed for other cases.   
 """
 
 # %% 1. Settings

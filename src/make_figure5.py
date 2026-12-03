@@ -1,3 +1,4 @@
+
 """Figure 5: the law-based design minus each comparator (mean and outage metrics), with 95% bootstrap intervals.
 
 Run:  python src/make_figure5.py     Writes figures/figure_5_design_comparison (pdf, png, svg).
@@ -6,7 +7,7 @@ To reuse it with your own results:
   - Input: JSON files in results/ with per-case scores, in the layout used by run_main_experiment.py (see RES below).
   - Comparators: add or remove entries in OLD (scored from the rows), in CMP (read from a summary file), and in LABEL.
   - Layout: yA and yB set the vertical position of each comparator in panels (a) and (b).
-  - Output: the figure file name and format are set in the last block.
+  - Output: the figure file name and format are set in the last block. 
 """
 import json, sys
 from pathlib import Path

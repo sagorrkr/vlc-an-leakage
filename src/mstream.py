@@ -2,7 +2,8 @@
 
 The AN is sent in the null space of the estimated legitimate-user channel. This module builds that basis, finds the
 largest AN amplitude the LEDs allow, and gives rate bounds that can be evaluated from the leaked AN power at a receiver.
-Eve's bounds are upper bounds and Bob's are lower bounds, so the secrecy estimate built from them is conservative.
+Eve's bounds are upper bounds and Bob's are lower bounds, so the secrecy estimate built from them is conservative.  
+
 """
 import numpy as np
 
